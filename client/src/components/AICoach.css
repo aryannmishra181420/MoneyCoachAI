@@ -1,0 +1,88 @@
+.ai-coach {
+    background-color: #1e293b;
+    padding: 30px;
+    margin-top: 30px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.dashboard-content .ai-coach h2 {
+    color: #22c55e;
+    font-size: 24px;
+    margin-bottom: 15px;
+}
+
+.ai-coach p {
+    color: #94a3b8;
+    font-size: 16px;
+}
+
+.ai-coach form {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.ai-coach input {
+    flex: 1;
+    min-width: 200px;
+    padding: 15px;
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: white;
+    font-size: 16px;
+    outline: none;
+}
+
+.ai-coach input:focus {
+    border-color: #22c55e;
+}
+
+.ai-coach button {
+    background-color: #22c55e;
+    color: #0f172a;
+    padding: 15px 25px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.ai-coach button:hover {
+    background-color: #16a34a;
+}
+
+.ai-response {
+    background-color: #0f172a;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #22c55e;
+}
+
+.dashboard-content .ai-response p {
+    color: white;
+    margin: 0;
+}
+
+/* Disabled Dashboard AI Coach button */
+
+.ai-coach form button:disabled {
+    background-color: #334155;
+    color: #94a3b8;
+    border-color: #475569;
+    cursor: not-allowed;
+    opacity: 0.65;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Prevent hover effects on disabled button */
+
+.ai-coach form button:disabled:hover {
+    background-color: #334155;
+    color: #94a3b8;
+    box-shadow: none;
+    transform: none;
+}

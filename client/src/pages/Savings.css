@@ -1,0 +1,105 @@
+.savings-section {
+    background-color: #1e293b;
+    padding: 25px;
+    margin-top: 35px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.savings-section h2 {
+    color: #ffffff;
+    margin-bottom: 20px;
+}
+
+.savings-section p {
+    color: #94a3b8;
+    margin-bottom: 0;
+}
+
+.goals-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+    margin-top: 25px;
+}
+
+.goal-card {
+    background-color: #0f172a;
+    padding: 25px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.goal-card:hover {
+    border-color: #22c55e;
+    transform: translateY(-4px);
+}
+
+.goal-card h3 {
+    color: #22c55e;
+    font-size: 24px;
+    margin-bottom: 20px;
+}
+
+.goal-card p {
+    color: #cbd5e1;
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 12px;
+    background-color: #334155;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #22c55e;
+    border-radius: 10px;
+    transition: width 0.4s ease;
+}
+
+.goal-card h4 {
+    color: #22c55e;
+    margin-top: 10px;
+    margin-bottom: 20px;
+}
+
+.goal-card .delete-btn {
+    width: 100%;
+}
+
+@media (max-width: 1000px) {
+    .goals-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.add-savings-btn {
+    width: 100%;
+    background-color: #22c55e;
+    color: #0f172a;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 12px;
+    transition: 0.3s;
+}
+
+.add-savings-btn:hover {
+    background-color: #16a34a;
+}
+
+.add-savings-btn:disabled {
+    background-color: #334155;
+    color: #22c55e;
+    cursor: not-allowed;
+}

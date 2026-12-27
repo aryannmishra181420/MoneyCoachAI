@@ -1,0 +1,81 @@
+.dashboard {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #0f172a;
+}
+
+.dashboard-content {
+    margin-left: 250px;
+    padding: 40px;
+    min-height: 100vh;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.dashboard-content h1 {
+    color: #22c55e;
+    font-size: 36px;
+    margin-bottom: 20px;
+}
+
+.dashboard-content h2 {
+    color: white;
+    font-size: 26px;
+    margin-bottom: 10px;
+}
+
+.dashboard-content p {
+    color: #94a3b8;
+    font-size: 16px;
+    margin-bottom: 30px;
+}
+
+.finance-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.dashboard-content .finance-card h2 {
+    color: #22c55e;
+    font-size: 30px;
+    margin: 0;
+}
+
+.dashboard-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+@media (max-width: 1200px) {
+    .dashboard-charts {
+        grid-template-columns: 1fr;
+    }
+}
+
+.backend-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #cbd5e1;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.status-dot.connected {
+    background-color: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+}
+
+.status-dot.disconnected {
+    background-color: #ef4444;
+}

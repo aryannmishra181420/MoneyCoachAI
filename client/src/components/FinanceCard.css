@@ -1,0 +1,26 @@
+.finance-card {
+    background-color: #1e293b;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    text-align: left;
+    transition: 0.3s;
+}
+
+.finance-card h3 {
+    color: #94a3b8;
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+
+.finance-card h2 {
+    color: #22c55e;
+    font-size: 30px;
+    margin: 0;
+}
+
+.finance-card:hover {
+    transform: translateY(-5px);
+    border-color: #22c55e;
+}

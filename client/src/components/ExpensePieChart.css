@@ -1,0 +1,24 @@
+.expense-pie-chart {
+    background-color: #1e293b;
+    padding: 25px;
+    margin-top: 30px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    min-width: 0;
+}
+
+.dashboard-content .expense-pie-chart h2 {
+    color: white;
+    font-size: 22px;
+    margin-bottom: 25px;
+}
+
+.expense-pie-chart .recharts-default-tooltip {
+    background-color: #0f172a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px;
+}
+
+.expense-pie-chart .recharts-tooltip-item {
+    color: white !important;
+}

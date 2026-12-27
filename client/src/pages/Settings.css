@@ -1,0 +1,86 @@
+.settings-card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 25px;
+    margin-top: 25px;
+}
+
+.settings-card h2 {
+    color: #22c55e;
+    font-size: 23px;
+    margin-bottom: 20px;
+}
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.settings-form label {
+    color: #cbd5e1;
+    font-weight: bold;
+}
+
+.settings-form input,
+.settings-option select {
+    background-color: #0f172a;
+    color: white;
+    border: 1px solid #334155;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 16px;
+    outline: none;
+}
+
+.settings-form input:focus {
+    border-color: #22c55e;
+}
+
+.settings-form button {
+    background-color: #22c55e;
+    color: #0f172a;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+.settings-form button:hover {
+    background-color: #16a34a;
+}
+
+.settings-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid #334155;
+    color: #cbd5e1;
+}
+
+.settings-option input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: #22c55e;
+    cursor: pointer;
+}
+
+.security-btn {
+    background-color: #334155;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.security-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

@@ -1,0 +1,52 @@
+.about {
+    padding: 80px 5%;
+    background-color: #111827;
+    text-align: center;
+    scroll-margin-top: 90px;
+}
+
+.about h2 {
+    font-size: 36px;
+    color: #22c55e;
+    margin-bottom: 25px;
+}
+
+.about p {
+    font-size: 18px;
+    color: #94a3b8;
+    line-height: 1.8;
+}
+
+.about-container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 25px;
+    margin-top: 40px;
+}
+
+.about-card {
+    background-color: #1e293b;
+    padding: 30px;
+    width: 300px;
+    max-width: 100%;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    transition: 0.3s;
+}
+
+.about-card h3 {
+    color: #22c55e;
+    font-size: 24px;
+    margin-bottom: 15px;
+}
+
+.about-card p {
+    font-size: 16px;
+    margin: 0;
+}
+
+.about-card:hover {
+    transform: translateY(-10px);
+    border-color: #22c55e;
+}
