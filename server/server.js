@@ -398,6 +398,17 @@ const startServer = async () => {
     } catch (error) {
 
         console.error('MongoDB connection failed.')
+        console.error('Error type:', error.name)
+
+        const code = error.code
+
+        console.error(
+            'Error code:',
+            typeof code === 'number' ||
+                (typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code))
+                ? code
+                : 'Unavailable'
+        )
 
         process.exit(1)
 
