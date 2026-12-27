@@ -1,4 +1,6 @@
 const dns = require('node:dns')
+const path = require('node:path')
+const fs = require('node:fs')
 
 dns.setServers(['8.8.8.8', '8.8.4.4'])
 
@@ -12,11 +14,27 @@ const cookieParser = require('cookie-parser')
 
 require('dotenv').config()
 
-// Validate environment variables before loading routes
+// Validate environment variables
 
 const validateEnv = require('./config/validateEnv')
 
 validateEnv()
+
+// Environment configuration
+
+const isProduction = process.env.NODE_ENV === 'production'
+
+const clientDistPath = path.join(
+    __dirname,
+    '..',
+    'client',
+    'dist'
+)
+
+const clientIndexPath = path.join(
+    clientDistPath,
+    'index.html'
+)
 
 // Import database models
 
@@ -52,7 +70,9 @@ const allowedOrigins = process.env.CLIENT_URL
     .map(origin => origin.trim())
     .filter(Boolean)
 
-app.use(cors({
+// Apply CORS validation only to backend API routes
+
+app.use('/api', cors({
 
     origin: (origin, callback) => {
 
@@ -156,14 +176,6 @@ app.use('/api/savings', savingsRoutes)
 
 app.use('/api/ai', aiRoutes)
 
-// Backend home route
-
-app.get('/', (req, res) => {
-
-    res.send('MoneyCoachAI Backend is Running!')
-
-})
-
 // API status route
 
 app.get('/api/status', (req, res) => {
@@ -177,6 +189,86 @@ app.get('/api/status', (req, res) => {
         status: mongoose.connection.readyState === 1
             ? 'Connected'
             : 'Disconnected'
+
+    })
+
+})
+
+// Handle nonexistent API routes
+
+app.use('/api', (req, res) => {
+
+    return res.status(404).json({
+
+        success: false,
+
+        message: 'API route not found.'
+
+    })
+
+})
+
+// Production frontend configuration
+
+if (isProduction) {
+
+    // Serve compiled React frontend files
+
+    app.use(express.static(clientDistPath, {
+
+        index: false,
+
+        setHeaders: (res, filePath) => {
+
+            if (path.extname(filePath) === '.html') {
+
+                res.setHeader('Cache-Control', 'no-cache')
+
+            }
+
+        }
+
+    }))
+
+    // Support React Router page navigation and refresh
+
+    app.get(/.*/, (req, res, next) => {
+
+        // Do not return HTML for missing static assets
+
+        if (path.extname(req.path)) {
+
+            return next()
+
+        }
+
+        res.setHeader('Cache-Control', 'no-cache')
+
+        return res.sendFile(clientIndexPath)
+
+    })
+
+} else {
+
+    // Development backend home route
+
+    app.get('/', (req, res) => {
+
+        res.send('MoneyCoachAI Backend is Running!')
+
+    })
+
+}
+
+// Handle remaining nonexistent routes
+
+app.use((req, res) => {
+
+    return res.status(404).json({
+
+        success: false,
+
+        message: 'Resource not found.'
 
     })
 
@@ -285,6 +377,18 @@ const initializeDatabase = async () => {
 
 const startServer = async () => {
 
+    // Verify frontend build in production
+
+    if (isProduction && !fs.existsSync(clientIndexPath)) {
+
+        console.error(
+            'Production frontend build is missing. Build the client before starting the server.'
+        )
+
+        process.exit(1)
+
+    }
+
     try {
 
         await mongoose.connect(process.env.MONGO_URI)
@@ -313,11 +417,23 @@ const startServer = async () => {
 
     }
 
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
 
         console.log(
             `Server is running on port ${PORT}`
         )
+
+        console.log(
+            `Environment: ${process.env.NODE_ENV}`
+        )
+
+        if (isProduction) {
+
+            console.log(
+                'MoneyCoachAI production frontend is being served.'
+            )
+
+        }
 
     })
 
