@@ -1,4 +1,4 @@
-const validateEnv = () => {
+const validateEnv = ({ serverless = false } = {}) => {
 
     const errors = []
 
@@ -9,9 +9,16 @@ const validateEnv = () => {
         'JWT_SECRET',
         'GEMINI_API_KEY',
         'CLIENT_URL',
-        'NODE_ENV',
-        'PORT'
+        'NODE_ENV'
     ]
+
+    // PORT is required only for traditional server hosting
+
+    if (!serverless) {
+
+        requiredVariables.push('PORT')
+
+    }
 
     requiredVariables.forEach((variable) => {
 
@@ -23,17 +30,21 @@ const validateEnv = () => {
 
     })
 
-    // Validate server port
+    // Validate server port when required or explicitly provided
 
-    const port = Number(process.env.PORT)
+    if (!serverless || process.env.PORT !== undefined) {
 
-    if (
-        !Number.isInteger(port) ||
-        port < 1 ||
-        port > 65535
-    ) {
+        const port = Number(process.env.PORT)
 
-        errors.push('PORT must be a valid port number.')
+        if (
+            !Number.isInteger(port) ||
+            port < 1 ||
+            port > 65535
+        ) {
+
+            errors.push('PORT must be a valid port number.')
+
+        }
 
     }
 
@@ -136,7 +147,7 @@ const validateEnv = () => {
 
     })
 
-    // Stop startup if configuration is invalid
+    // Handle invalid environment configuration
 
     if (errors.length > 0) {
 
@@ -147,6 +158,16 @@ const validateEnv = () => {
             console.error(`- ${error}`)
 
         })
+
+        // Do not terminate the serverless runtime directly
+
+        if (serverless) {
+
+            throw new Error('Invalid environment configuration.')
+
+        }
+
+        // Stop traditional server startup
 
         process.exit(1)
 

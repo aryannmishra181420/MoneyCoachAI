@@ -2,7 +2,27 @@ const dns = require('node:dns')
 const path = require('node:path')
 const fs = require('node:fs')
 
-dns.setServers(['8.8.8.8', '8.8.4.4'])
+// Load environment variables
+
+require('dotenv').config({
+    path: path.join(__dirname, '.env')
+})
+
+// Identify deployment environment
+
+const isVercel = process.env.VERCEL === '1'
+
+const isServerless =
+    isVercel || require.main !== module
+
+const isProduction =
+    process.env.NODE_ENV === 'production'
+
+// Preserve existing DNS settings for traditional hosting
+
+if (!isServerless) {
+    dns.setServers(['8.8.8.8', '8.8.4.4'])
+}
 
 const mongoose = require('mongoose')
 const express = require('express')
@@ -10,19 +30,21 @@ const cors = require('cors')
 const helmet = require('helmet')
 const cookieParser = require('cookie-parser')
 
-// Load environment variables
-
-require('dotenv').config()
-
 // Validate environment variables
 
 const validateEnv = require('./config/validateEnv')
 
-validateEnv()
+validateEnv({
+    serverless: isServerless
+})
 
-// Environment configuration
+// Initialize indexes explicitly in serverless mode
 
-const isProduction = process.env.NODE_ENV === 'production'
+if (isServerless) {
+    mongoose.set('autoIndex', false)
+}
+
+// Frontend paths
 
 const clientDistPath = path.join(
     __dirname,
@@ -53,33 +75,47 @@ const incomeRoutes = require('./routes/incomeRoutes')
 const savingsRoutes = require('./routes/savingsRoutes')
 const aiRoutes = require('./routes/aiRoutes')
 
+// Initialize Express
+
 const app = express()
 
-// Disable Express identification
-
 app.disable('x-powered-by')
+
+// Trust Vercel's reverse proxy
+
+if (isVercel) {
+    app.set('trust proxy', 1)
+}
 
 // HTTP security headers
 
 app.use(helmet())
 
-// Environment-based CORS configuration
+// Allowed frontend origins
 
 const allowedOrigins = process.env.CLIENT_URL
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean)
 
-// Apply CORS validation only to backend API routes
+// Prevent caching of sensitive API responses
+
+app.use('/api', (req, res, next) => {
+
+    res.setHeader('Cache-Control', 'no-store')
+
+    next()
+
+})
+
+// CORS configuration
 
 app.use('/api', cors({
 
     origin: (origin, callback) => {
 
         if (!origin || allowedOrigins.includes(origin)) {
-
             return callback(null, true)
-
         }
 
         const error = new Error('Origin not allowed by CORS')
@@ -107,17 +143,7 @@ app.use('/api', cors({
 
 }))
 
-// Prevent caching of sensitive API responses
-
-app.use('/api', (req, res, next) => {
-
-    res.setHeader('Cache-Control', 'no-store')
-
-    next()
-
-})
-
-// CSRF protection through strict origin validation
+// CSRF protection
 
 const safeMethods = new Set([
     'GET',
@@ -128,9 +154,7 @@ const safeMethods = new Set([
 app.use('/api', (req, res, next) => {
 
     if (safeMethods.has(req.method)) {
-
         return next()
-
     }
 
     const origin = req.headers.origin
@@ -141,11 +165,8 @@ app.use('/api', (req, res, next) => {
     ) {
 
         return res.status(403).json({
-
             success: false,
-
             message: 'Request blocked by CSRF protection.'
-
         })
 
     }
@@ -154,7 +175,7 @@ app.use('/api', (req, res, next) => {
 
 })
 
-// Parse incoming cookies
+// Parse cookies
 
 app.use(cookieParser())
 
@@ -163,6 +184,148 @@ app.use(cookieParser())
 app.use(express.json({
     limit: '16kb'
 }))
+
+// Shared MongoDB connection
+
+let databasePromise = null
+let indexesInitialized = false
+
+// Initialize database indexes
+
+const initializeDatabase = async () => {
+
+    const models = [
+        User,
+        Expense,
+        Income,
+        SavingsGoal,
+        RateLimit,
+        AIRequestLock
+    ]
+
+    for (const model of models) {
+
+        if (!isServerless) {
+            await model.init()
+        }
+
+        await model.createIndexes()
+
+        console.log(
+            `${model.modelName} indexes initialized successfully`
+        )
+
+    }
+
+    indexesInitialized = true
+
+    console.log(
+        'All database indexes initialized successfully'
+    )
+
+}
+
+// Connect to MongoDB and reuse the connection
+
+const connectDatabase = async () => {
+
+    if (
+        mongoose.connection.readyState === 1 &&
+        indexesInitialized
+    ) {
+        return
+    }
+
+    if (!databasePromise) {
+
+        databasePromise = (async () => {
+
+            if (mongoose.connection.readyState !== 1) {
+
+                const options = isServerless
+                    ? {
+                        maxPoolSize: 5,
+                        serverSelectionTimeoutMS: 10000
+                    }
+                    : {}
+
+                await mongoose.connect(
+                    process.env.MONGO_URI,
+                    options
+                )
+
+                console.log('MongoDB connected successfully')
+
+            }
+
+            if (!indexesInitialized) {
+                await initializeDatabase()
+            }
+
+        })().finally(() => {
+
+            databasePromise = null
+
+        })
+
+    }
+
+    await databasePromise
+
+}
+
+// Safe database error logging
+
+const logDatabaseError = (error) => {
+
+    console.error('Database initialization failed.')
+
+    console.error('Error type:', error.name)
+
+    const code = error.code
+
+    console.error(
+        'Error code:',
+        typeof code === 'number' ||
+            (
+                typeof code === 'string' &&
+                /^[A-Z0-9_]{1,40}$/.test(code)
+            )
+            ? code
+            : 'Unavailable'
+    )
+
+}
+
+// Connect to MongoDB before processing serverless API requests
+
+if (isServerless) {
+
+    app.use('/api', async (req, res, next) => {
+
+        try {
+
+            await connectDatabase()
+
+            next()
+
+        } catch (error) {
+
+            logDatabaseError(error)
+
+            return res.status(503).json({
+
+                success: false,
+
+                message: 'Database temporarily unavailable. Please try again.'
+
+            })
+
+        }
+
+    })
+
+}
 
 // API routes
 
@@ -180,13 +343,18 @@ app.use('/api/ai', aiRoutes)
 
 app.get('/api/status', (req, res) => {
 
-    res.json({
+    const connected =
+        mongoose.connection.readyState === 1
 
-        success: true,
+    return res.status(connected ? 200 : 503).json({
 
-        message: 'MoneyCoachAI API is working!',
+        success: connected,
 
-        status: mongoose.connection.readyState === 1
+        message: connected
+            ? 'MoneyCoachAI API is working!'
+            : 'Database temporarily unavailable.',
+
+        status: connected
             ? 'Connected'
             : 'Disconnected'
 
@@ -208,11 +376,9 @@ app.use('/api', (req, res) => {
 
 })
 
-// Production frontend configuration
+// Serve frontend on traditional production hosting
 
-if (isProduction) {
-
-    // Serve compiled React frontend files
+if (isProduction && !isServerless) {
 
     app.use(express.static(clientDistPath, {
 
@@ -230,16 +396,12 @@ if (isProduction) {
 
     }))
 
-    // Support React Router page navigation and refresh
+    // Support React Router navigation and refresh
 
     app.get(/.*/, (req, res, next) => {
 
-        // Do not return HTML for missing static assets
-
         if (path.extname(req.path)) {
-
             return next()
-
         }
 
         res.setHeader('Cache-Control', 'no-cache')
@@ -248,7 +410,7 @@ if (isProduction) {
 
     })
 
-} else {
+} else if (!isServerless) {
 
     // Development backend home route
 
@@ -260,7 +422,7 @@ if (isProduction) {
 
 }
 
-// Handle remaining nonexistent routes
+// Handle nonexistent resources
 
 app.use((req, res) => {
 
@@ -279,9 +441,7 @@ app.use((req, res) => {
 app.use((error, req, res, next) => {
 
     if (res.headersSent) {
-
         return next(error)
-
     }
 
     // Handle unauthorized origins
@@ -340,49 +500,21 @@ app.use((error, req, res, next) => {
 
 })
 
-// Server port
-
-const PORT = Number(process.env.PORT)
-
-// Initialize database models and indexes
-
-const initializeDatabase = async () => {
-
-    const models = [
-        User,
-        Expense,
-        Income,
-        SavingsGoal,
-        RateLimit,
-        AIRequestLock
-    ]
-
-    for (const model of models) {
-
-        await model.init()
-
-        await model.createIndexes()
-
-        console.log(
-            `${model.modelName} indexes initialized successfully`
-        )
-
-    }
-
-    console.log('All database indexes initialized successfully')
-
-}
-
-// Connect to MongoDB and start server
+// Start traditional Express server
 
 const startServer = async () => {
 
-    // Verify frontend build in production
+    const PORT = Number(process.env.PORT)
 
-    if (isProduction && !fs.existsSync(clientIndexPath)) {
+    // Verify production frontend build
+
+    if (
+        isProduction &&
+        !fs.existsSync(clientIndexPath)
+    ) {
 
         console.error(
-            'Production frontend build is missing. Build the client before starting the server.'
+            'Production frontend build is missing.'
         )
 
         process.exit(1)
@@ -391,36 +523,11 @@ const startServer = async () => {
 
     try {
 
-        await mongoose.connect(process.env.MONGO_URI)
-
-        console.log('MongoDB connected successfully')
+        await connectDatabase()
 
     } catch (error) {
 
-        console.error('MongoDB connection failed.')
-        console.error('Error type:', error.name)
-
-        const code = error.code
-
-        console.error(
-            'Error code:',
-            typeof code === 'number' ||
-                (typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code))
-                ? code
-                : 'Unavailable'
-        )
-
-        process.exit(1)
-
-    }
-
-    try {
-
-        await initializeDatabase()
-
-    } catch (error) {
-
-        console.error('Database index initialization failed.')
+        logDatabaseError(error)
 
         await mongoose.disconnect().catch(() => { })
 
@@ -460,4 +567,14 @@ const startServer = async () => {
 
 }
 
-startServer()
+// Start a listener only for traditional hosting
+
+if (!isServerless) {
+
+    startServer()
+
+}
+
+// Export Express application for Vercel
+
+module.exports = app
